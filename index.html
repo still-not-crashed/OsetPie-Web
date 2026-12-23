@@ -93,12 +93,12 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
-	<style>
-body {background:#271709;overscroll-behavior:none;}
+	<meta name="theme-color" content="#805033"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Oset Pie"><link rel="manifest" href="index.webmanifest"><style>
+html,body {margin:0;padding:0;width:100%;height:100%;background:#805033;overflow:hidden;overscroll-behavior:none;touch-action:none;} #canvas {position:absolute;display:block;margin:0;padding:0;border:0;touch-action:none;image-rendering:pixelated;}
 #osetpie-safe {position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
 #osetpie-gate {position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none;background:rgba(38,23,11,.70);padding:max(15px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));}
 #osetpie-gate div {font:600 clamp(16px,4vw,25px)/1.4 system-ui,sans-serif;background:#482719;color:#ffebc5;border:2px solid #d5ab73;box-shadow:0 6px 0 #211405;padding:18px 26px;max-width:90%;border-radius:8px;}
-#osetpie-gate small {display:block;font-size:.72em;font-weight:400;margin-top:.4em;color:#e3c9ac;}
+#osetpie-fullscreen {display:none;margin:12px auto 0;padding:8px 14px;border:1px solid #d5ab73;border-radius:4px;background:#a86a35;color:#fff4d2;font:600 16px system-ui;pointer-events:auto;} #osetpie-gate small {display:block;font-size:.72em;font-weight:400;margin-top:.4em;color:#e3c9ac;}
 </style>
 </head>
 	<body>
@@ -106,12 +106,27 @@ body {background:#271709;overscroll-behavior:none;}
 			Your browser does not support the canvas tag.
 		</canvas>
 <div id="osetpie-safe" aria-hidden="true"></div>
-<div id="osetpie-gate" role="status"><div><span id="osetpie-gate-text"></span><small id="osetpie-gate-sub"></small></div></div>
+<div id="osetpie-gate" role="status"><div><span id="osetpie-gate-text"></span><small id="osetpie-gate-sub"></small><button type="button" id="osetpie-fullscreen">Полный экран / Full screen</button></div></div>
 <script>
 (function(){
 const canvas=document.getElementById('canvas'),gate=document.getElementById('osetpie-gate'),label=document.getElementById('osetpie-gate-text'),sub=document.getElementById('osetpie-gate-sub'),probe=document.getElementById('osetpie-safe');
 window.osetPieMobile=/iPhone|iPad|Android|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/i.test(navigator.platform));
 window.osetPieStarted=false;
+window.osetPieStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const fsButton=document.getElementById('osetpie-fullscreen');
+function viewportSize(){
+ const v=window.visualViewport;
+ return {w:Math.max(1,Math.floor(v?v.width:innerWidth)),h:Math.max(1,Math.floor(v?v.height:innerHeight)),x:v?v.offsetLeft:0,y:v?v.offsetTop:0};
+}
+function syncCanvas(){
+ const v=viewportSize(),dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+ const pw=Math.max(1,Math.round(v.w*dpr)),ph=Math.max(1,Math.round(v.h*dpr));
+ canvas.style.width=v.w+'px';canvas.style.height=v.h+'px';
+ canvas.style.left=v.x+'px';canvas.style.top=v.y+'px';
+ if(canvas.width!==pw)canvas.width=pw;
+ if(canvas.height!==ph)canvas.height=ph;
+ window.osetPiePortrait=window.osetPieMobile&&v.h>v.w;
+}
 window.osetPieMetrics=function(){
  const s=getComputedStyle(probe),r=canvas.getBoundingClientRect(),v=window.visualViewport;
  const w=Math.max(1,r.width),h=Math.max(1,r.height);
@@ -121,26 +136,29 @@ window.osetPieMetrics=function(){
  return [Math.max(0,Math.min(w*.3,l)),Math.max(0,Math.min(h*.3,t)),Math.max(0,Math.min(w*.3,rr)),Math.max(0,Math.min(h*.3,b)),w,h];
 };
 let pending=false;
-function portrait(){return window.osetPieMobile&&innerHeight>innerWidth;}
+function portrait(){return window.osetPiePortrait===true;}
 function ready(){return document.getElementById('status')===null;}
 function refresh(){
+ syncCanvas();
+ fsButton.style.display='none';
  if(portrait()){
    gate.style.display='flex';label.textContent='Поверните телефон горизонтально';sub.textContent='Rotate your phone to landscape';
  }else if(ready()&&!window.osetPieStarted){
-   gate.style.display='flex';label.textContent='Коснитесь экрана, чтобы начать';sub.textContent='Tap to start · звук после касания · не используйте частный режим';
+   gate.style.display='flex';label.textContent='Коснитесь экрана, чтобы начать';sub.textContent=window.osetPieMobile&&!window.osetPieStandalone?'Для игры без рамки: откройте в Safari → Поделиться → На экран «Домой». Tap to start.':'Tap to start · звук после касания · не используйте частный режим';
+   if(!window.osetPieStandalone && document.fullscreenEnabled && document.documentElement.requestFullscreen)fsButton.style.display='block';
  }else gate.style.display='none';
 }
-function tap(){
+function tap(ev){ if(ev.target===fsButton)return;
  // Let the real gesture reach Godot/canvas for browser audio unlock. Game input is blocked until after release.
  if(!ready()||portrait()||window.osetPieStarted||pending)return;
  pending=true;
  setTimeout(function(){window.osetPieStarted=true;pending=false;refresh();},160);
 }
-window.addEventListener('pointerup',tap,true);
+fsButton.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation(); if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});}); document.addEventListener('fullscreenchange',refresh); window.addEventListener('pointerup',tap,true);
 window.addEventListener('touchend',tap,{capture:true,passive:true});
 window.addEventListener('resize',refresh,{passive:true});
 window.addEventListener('orientationchange',refresh,{passive:true});
-if(window.visualViewport)window.visualViewport.addEventListener('resize',refresh,{passive:true});
+if(window.visualViewport){window.visualViewport.addEventListener('resize',refresh,{passive:true});window.visualViewport.addEventListener('scroll',refresh,{passive:true});}
 new MutationObserver(refresh).observe(document.body,{childList:true});
 document.addEventListener('visibilitychange',refresh);
 refresh();
@@ -159,7 +177,7 @@ refresh();
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18942632,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18950584,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

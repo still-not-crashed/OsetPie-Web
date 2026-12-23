@@ -1,0 +1,28 @@
+{
+  "display": "standalone",
+  "id": "./",
+  "scope": "./",
+  "background_color": "#805033",
+  "theme_color": "#805033",
+  "orientation": "landscape",
+  "short_name": "Oset Pie",
+  "start_url": "./",
+  "icons": [
+    {
+      "src": "index.apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "180x180"
+    },
+    {
+      "src": "index.install-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "index.install-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "name": "Oset Pie"
+}
