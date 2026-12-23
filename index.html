@@ -135,7 +135,7 @@ window.osetPieMetrics=function(){
  if(v){l=Math.max(l,v.offsetLeft-r.left);t=Math.max(t,v.offsetTop-r.top);rr=Math.max(rr,r.right-(v.offsetLeft+v.width));b=Math.max(b,r.bottom-(v.offsetTop+v.height));}
  return [Math.max(0,Math.min(w*.3,l)),Math.max(0,Math.min(h*.3,t)),Math.max(0,Math.min(w*.3,rr)),Math.max(0,Math.min(h*.3,b)),w,h];
 };
-let pending=false;
+let pending=false; let resumeAllowedAt=0; let returnedToLaunch=false;
 function portrait(){return window.osetPiePortrait===true;}
 function ready(){return document.getElementById('status')===null;}
 function refresh(){
@@ -145,14 +145,19 @@ function refresh(){
    gate.style.display='flex';label.textContent='Поверните телефон горизонтально';sub.textContent='Rotate your phone to landscape';
  }else if(ready()&&!window.osetPieStarted){
    gate.style.display='flex';label.textContent='Коснитесь экрана, чтобы начать';sub.textContent=window.osetPieMobile&&!window.osetPieStandalone?'Для игры без рамки: откройте в Safari → Поделиться → На экран «Домой». Tap to start.':'Tap to start · звук после касания · не используйте частный режим';
+   if(returnedToLaunch)sub.textContent='Можно закрыть приложение или снова нажать, чтобы играть. / You can close the app or tap to play again.';
    if(!window.osetPieStandalone && document.fullscreenEnabled && document.documentElement.requestFullscreen)fsButton.style.display='block';
  }else gate.style.display='none';
 }
-function tap(ev){ if(ev.target===fsButton)return;
+window.osetPieReturnToLaunch=function(){
+ // Keep this page alive while IndexedDB asynchronously persists progress.
+ returnedToLaunch=true;window.osetPieStarted=false;pending=false;resumeAllowedAt=performance.now()+450;refresh();
+};
+function tap(ev){ if(ev.target===fsButton||performance.now()<resumeAllowedAt)return;
  // Let the real gesture reach Godot/canvas for browser audio unlock. Game input is blocked until after release.
  if(!ready()||portrait()||window.osetPieStarted||pending)return;
  pending=true;
- setTimeout(function(){window.osetPieStarted=true;pending=false;refresh();},160);
+ setTimeout(function(){window.osetPieStarted=true;returnedToLaunch=false;pending=false;refresh();},160);
 }
 fsButton.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation(); if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});}); document.addEventListener('fullscreenchange',refresh); window.addEventListener('pointerup',tap,true);
 window.addEventListener('touchend',tap,{capture:true,passive:true});
@@ -177,7 +182,7 @@ refresh();
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18950584,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28782308,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
